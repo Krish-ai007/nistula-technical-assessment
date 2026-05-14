@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nistula — Guest Message Handler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sand: #F5F0E8;
+    --sand-dark: #EAE3D3;
+    --ink: #1A1612;
+    --ink-mid: #4A4540;
+    --ink-light: #8A857E;
+    --gold: #C4973A;
+    --gold-light: #F0D99A;
+    --gold-pale: #FBF4E3;
+    --teal: #1D6E5A;
+    --teal-light: #E1F0EB;
+    --red: #9B3A2F;
+    --red-light: #FAEAE8;
+    --border: rgba(26,22,18,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: var(--ink);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--gold-light);
+    letter-spacing: 0.04em;
+  }
+  .nav-logo span { color: #fff; opacity: 0.5; font-size: 14px; font-family: 'DM Sans', sans-serif; margin-left: 10px; font-style: italic; }
+  .nav-pill {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--teal);
+    color: #fff;
+    letter-spacing: 0.04em;
+  }
+
+  /* LAYOUT */
+  .page {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem;
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  /* PANELS */
+  .panel {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-header h2 {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-mid);
+  }
+  .panel-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    flex-shrink: 0;
+  }
+  .panel-body { padding: 1.25rem; }
+
+  /* FORM ELEMENTS */
+  .field { margin-bottom: 1rem; }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-light);
+    margin-bottom: 6px;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--sand);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-pale);
+    background: #fff;
+  }
+  textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  select { appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238A857E' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; }
+
+  /* SOURCE BUTTONS */
+  .source-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 1rem;
+  }
+  .source-btn {
+    padding: 7px 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--sand);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    color: var(--ink-mid);
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .source-btn:hover { border-color: var(--gold); background: var(--gold-pale); }
+  .source-btn.active { background: var(--ink); color: var(--gold-light); border-color: var(--ink); }
+
+  /* SUBMIT BUTTON */
+  .btn-send {
+    width: 100%;
+    padding: 12px;
+    background: var(--ink);
+    color: var(--gold-light);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 1.25rem;
+  }
+  .btn-send:hover { background: #2C2822; }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-send .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(240,217,154,0.3);
+    border-top-color: var(--gold-light);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .btn-send.loading .spinner { display: block; }
+  .btn-send.loading .btn-text { opacity: 0.6; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* RIGHT COLUMN */
+  .right-col { display: flex; flex-direction: column; gap: 1.5rem; }
+
+  /* RESULT CARD */
+  .result-empty {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: var(--ink-light);
+  }
+  .result-empty svg { opacity: 0.25; margin-bottom: 1rem; }
+  .result-empty p { font-size: 14px; }
+
+  /* ACTION BADGE */
+  .action-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .action-badge.auto_send { background: var(--teal-light); color: var(--teal); }
+  .action-badge.agent_review { background: var(--gold-pale); color: #7A5A10; }
+  .action-badge.escalate { background: var(--red-light); color: var(--red); }
+
+  .badge-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+  }
+  .auto_send .badge-dot { background: var(--teal); }
+  .agent_review .badge-dot { background: var(--gold); }
+  .escalate .badge-dot { background: var(--red); }
+
+  /* CONFIDENCE BAR */
+  .conf-wrap { margin: 1rem 0; }
+  .conf-label { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .conf-label span:first-child { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-light); }
+  .conf-val { font-size: 22px; font-weight: 600; color: var(--ink); font-family: 'DM Serif Display', serif; }
+  .conf-bar-track {
+    height: 6px;
+    background: var(--sand-dark);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .conf-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    background: var(--teal);
+  }
+  .conf-bar-fill.mid { background: var(--gold); }
+  .conf-bar-fill.low { background: var(--red); }
+
+  /* REPLY BOX */
+  .reply-box {
+    background: var(--sand);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink);
+    white-space: pre-wrap;
+    position: relative;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px; right: 8px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    color: var(--ink-mid);
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* META ROW */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .meta-item {
+    background: var(--sand);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .meta-item .mi-label { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 3px; }
+  .meta-item .mi-val { font-size: 13px; font-weight: 500; color: var(--ink); }
+
+  /* HISTORY */
+  .history-list { display: flex; flex-direction: column; gap: 8px; }
+  .history-item {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.15s;
+    background: #fff;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .history-item:hover { border-color: var(--gold); background: var(--gold-pale); }
+  .history-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 5px;
+  }
+  .history-dot.auto_send { background: var(--teal); }
+  .history-dot.agent_review { background: var(--gold); }
+  .history-dot.escalate { background: var(--red); }
+  .history-text { flex: 1; min-width: 0; }
+  .history-guest { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .history-msg { font-size: 12px; color: var(--ink-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-score { font-size: 12px; font-weight: 600; color: var(--ink-mid); flex-shrink: 0; }
+
+  /* QUICK TESTS */
+  .quick-grid { display: flex; flex-direction: column; gap: 6px; }
+  .quick-btn {
+    padding: 8px 12px;
+    background: var(--sand);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    text-align: left;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--ink-mid);
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.4;
+  }
+  .quick-btn:hover { border-color: var(--gold); background: var(--gold-pale); color: var(--ink); }
+  .quick-btn strong { display: block; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); margin-bottom: 2px; }
+
+  /* API URL */
+  .api-url {
+    background: var(--ink);
+    color: var(--gold-light);
+    font-family: monospace;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .method-badge { background: var(--teal); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.04em; }
+
+  /* ERROR */
+  .error-box {
+    background: var(--red-light);
+    border: 1px solid rgba(155,58,47,0.2);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-size: 13px;
+    color: var(--red);
+    display: none;
+  }
+  .error-box.visible { display: block; }
+
+  /* EMPTY STATE */
+  .no-history { font-size: 13px; color: var(--ink-light); text-align: center; padding: 1.5rem 0; }
+
+  @media (max-width: 800px) {
+    .page { grid-template-columns: 1fr; }
+    .source-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Nistula <span>Guest Message Handler</span></div>
+  <div class="nav-pill" id="status-pill">● Connecting...</div>
+</nav>
+
+<div class="page">
+
+  <!-- LEFT: INPUT FORM -->
+  <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        <h2>New Message</h2>
+      </div>
+      <div class="panel-body">
+
+        <div class="api-url">
+          <span class="method-badge">POST</span>
+          <span>/webhook/message</span>
+        </div>
+
+        <div class="field">
+          <label>Source Channel</label>
+          <div class="source-grid">
+            <button class="source-btn active" data-val="whatsapp">WhatsApp</button>
+            <button class="source-btn" data-val="booking_com">Booking</button>
+            <button class="source-btn" data-val="airbnb">Airbnb</button>
+            <button class="source-btn" data-val="instagram">Instagram</button>
+            <button class="source-btn" data-val="direct">Direct</button>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="field">
+            <label>Guest Name</label>
+            <input type="text" id="guest-name" value="Rahul Sharma" placeholder="Full name" />
+          </div>
+          <div class="field">
+            <label>Booking Ref</label>
+            <input type="text" id="booking-ref" value="NIS-2024-0891" placeholder="NIS-2024-XXXX" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Property</label>
+          <select id="property-id">
+            <option value="villa-b1">Villa B1 — Assagao, North Goa</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Guest Message</label>
+          <textarea id="message-text" placeholder="Type the guest's message here...">Is the villa available from April 20 to 24? What is the rate for 2 adults?</textarea>
+        </div>
+
+        <div class="error-box" id="error-box"></div>
+
+        <button class="btn-send" id="send-btn" onclick="sendMessage()">
+          <div class="spinner" id="spinner"></div>
+          <span class="btn-text">Send to AI Handler</span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- QUICK TESTS -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        <h2>Quick Test Cases</h2>
+      </div>
+      <div class="panel-body">
+        <div class="quick-grid" id="quick-grid"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: RESULT + HISTORY -->
+  <div class="right-col">
+
+    <!-- RESULT -->
+    <div class="panel" id="result-panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        <h2>AI Response</h2>
+        <div id="action-badge-wrap" style="margin-left: auto;"></div>
+      </div>
+      <div class="panel-body" id="result-body">
+        <div class="result-empty">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <p>Send a message to see the AI-drafted reply</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-dot"></div>
+        <h2>Message History</h2>
+        <span id="history-count" style="margin-left: auto; font-size: 11px; color: var(--ink-light); font-weight: 600;"></span>
+      </div>
+      <div class="panel-body">
+        <div id="history-list">
+          <div class="no-history">No messages yet</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API_BASE = 'http://127.0.0.1:8000';
+let selectedSource = 'whatsapp';
+let history = [];
+
+const QUICK_TESTS = [
+  { label: 'Availability', source: 'whatsapp', guest: 'Rahul Sharma', ref: 'NIS-2024-0891', msg: 'Is the villa available from April 20 to 24? What is the rate for 2 adults?' },
+  { label: 'WiFi / Check-in', source: 'booking_com', guest: 'Priya Mehta', ref: 'NIS-2024-0920', msg: 'Hi, we just checked in. Can you share the WiFi password? Also what time is checkout?' },
+  { label: 'Complaint', source: 'airbnb', guest: 'Michael Torres', ref: 'NIS-2024-0944', msg: 'There is no hot water and we have guests arriving for breakfast in 4 hours. This is unacceptable. I want a refund for tonight.' },
+  { label: 'Airport Transfer', source: 'direct', guest: 'Ananya Krishnan', ref: 'NIS-2024-0850', msg: 'We land at Goa airport on April 20 at 11am. Can you arrange an airport transfer for 4 people?' },
+  { label: 'Pets Policy', source: 'instagram', guest: 'Rohan Desai', ref: '', msg: 'Do you allow pets? We have a small dog.' },
+];
+
+function initQuickTests() {
+  const grid = document.getElementById('quick-grid');
+  grid.innerHTML = QUICK_TESTS.map((t, i) => `
+    <button class="quick-btn" onclick="loadQuickTest(${i})">
+      <strong>${t.label}</strong>
+      ${t.msg.substring(0, 70)}${t.msg.length > 70 ? '...' : ''}
+    </button>
+  `).join('');
+}
+
+function loadQuickTest(i) {
+  const t = QUICK_TESTS[i];
+  document.getElementById('guest-name').value = t.guest;
+  document.getElementById('booking-ref').value = t.ref;
+  document.getElementById('message-text').value = t.msg;
+  setSource(t.source);
+}
+
+function setSource(val) {
+  selectedSource = val;
+  document.querySelectorAll('.source-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.val === val);
+  });
+}
+
+document.querySelectorAll('.source-btn').forEach(b => {
+  b.addEventListener('click', () => setSource(b.dataset.val));
+});
+
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API_BASE}/health`);
+    const pill = document.getElementById('status-pill');
+    if (r.ok) {
+      pill.textContent = '● Server Online';
+      pill.style.background = 'var(--teal)';
+    } else { throw new Error(); }
+  } catch {
+    const pill = document.getElementById('status-pill');
+    pill.textContent = '● Server Offline';
+    pill.style.background = 'var(--red)';
+  }
+}
+
+async function sendMessage() {
+  const btn = document.getElementById('send-btn');
+  const errBox = document.getElementById('error-box');
+  errBox.classList.remove('visible');
+
+  const guest = document.getElementById('guest-name').value.trim();
+  const msg = document.getElementById('message-text').value.trim();
+  const ref = document.getElementById('booking-ref').value.trim();
+  const prop = document.getElementById('property-id').value;
+
+  if (!guest || !msg) {
+    errBox.textContent = 'Please fill in guest name and message.';
+    errBox.classList.add('visible');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  const payload = {
+    source: selectedSource,
+    guest_name: guest,
+    message: msg,
+    timestamp: new Date().toISOString(),
+    booking_ref: ref || null,
+    property_id: prop || null,
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/webhook/message`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || `Server error ${res.status}`);
+    }
+
+    renderResult(data, guest, msg);
+    addToHistory(data, guest, msg);
+
+  } catch (e) {
+    errBox.textContent = e.message.includes('fetch') 
+      ? 'Cannot reach server. Is uvicorn running on port 8000?' 
+      : e.message;
+    errBox.classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+function renderResult(data, guest, msg) {
+  const conf = data.confidence_score;
+  const confPct = Math.round(conf * 100);
+  const fillClass = conf > 0.85 ? '' : conf >= 0.60 ? 'mid' : 'low';
+
+  const actionLabels = { auto_send: 'Auto Send', agent_review: 'Agent Review', escalate: 'Escalate' };
+  const queryLabels = {
+    pre_sales_availability: 'Availability',
+    pre_sales_pricing: 'Pricing',
+    post_sales_checkin: 'Check-in Info',
+    special_request: 'Special Request',
+    complaint: 'Complaint',
+    general_enquiry: 'General Enquiry',
+  };
+
+  document.getElementById('action-badge-wrap').innerHTML = `
+    <div class="action-badge ${data.action}">
+      <div class="badge-dot"></div>
+      ${actionLabels[data.action] || data.action}
+    </div>
+  `;
+
+  document.getElementById('result-body').innerHTML = `
+    <div class="meta-row">
+      <div class="meta-item">
+        <div class="mi-label">Query Type</div>
+        <div class="mi-val">${queryLabels[data.query_type] || data.query_type}</div>
+      </div>
+      <div class="meta-item">
+        <div class="mi-label">Message ID</div>
+        <div class="mi-val" style="font-size:11px; font-family: monospace;">${data.message_id.substring(0,18)}…</div>
+      </div>
+    </div>
+
+    <div class="conf-wrap">
+      <div class="conf-label">
+        <span>Confidence Score</span>
+        <span class="conf-val">${confPct}%</span>
+      </div>
+      <div class="conf-bar-track">
+        <div class="conf-bar-fill ${fillClass}" id="conf-fill" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-light);">Drafted Reply</div>
+    <div class="reply-box" id="reply-text">
+      <button class="copy-btn" onclick="copyReply()">Copy</button>
+      ${escapeHtml(data.drafted_reply)}
+    </div>
+  `;
+
+  setTimeout(() => {
+    const fill = document.getElementById('conf-fill');
+    if (fill) fill.style.width = confPct + '%';
+  }, 50);
+}
+
+function addToHistory(data, guest, msg) {
+  history.unshift({ data, guest, msg, time: new Date() });
+  const list = document.getElementById('history-list');
+  document.getElementById('history-count').textContent = `${history.length} message${history.length > 1 ? 's' : ''}`;
+
+  list.innerHTML = history.map((h, i) => `
+    <div class="history-item" onclick="reloadHistory(${i})">
+      <div class="history-dot ${h.data.action}"></div>
+      <div class="history-text">
+        <div class="history-guest">${h.guest}</div>
+        <div class="history-msg">${h.msg}</div>
+      </div>
+      <div class="history-score">${Math.round(h.data.confidence_score * 100)}%</div>
+    </div>
+  `).join('');
+}
+
+function reloadHistory(i) {
+  const h = history[i];
+  renderResult(h.data, h.guest, h.msg);
+}
+
+function copyReply() {
+  const el = document.getElementById('reply-text');
+  const text = el.innerText.replace('Copy', '').trim();
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = el.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+initQuickTests();
+checkHealth();
+setInterval(checkHealth, 15000);
+</script>
+</body>
+</html>
